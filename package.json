@@ -1,0 +1,21 @@
+{
+  "name": "loomtrack",
+  "version": "1.0.0",
+  "description": "LoomTrack Inventory Management System - Obeetee Pvt. Ltd.",
+  "main": "backend/server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "init-db": "node database/init.js"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.0",
+    "chart.js": "^4.4.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.1",
+    "express": "^4.18.2"
+  }
+}

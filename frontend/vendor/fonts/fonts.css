@@ -1,0 +1,9 @@
+/* ============================================================
+   fonts.css
+   Attempts to load Google Fonts (Syne, DM Mono, Inter) for
+   the full premium look. If the user is offline or the CDN
+   is blocked, the --font-* variables in style.css already
+   provide solid system-font fallbacks (sans-serif / monospace),
+   so the app remains fully usable either way.
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800&family=Inter:wght@300;400;500;600&display=swap');

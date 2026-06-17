@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LoomTrack — Full Inventory</title>
+  <link href="../vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <script src="../vendor/chartjs/chart.js"></script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/cards.css">
+  <link rel="stylesheet" href="../css/table.css">
+</head>
+<body>
+<div class="page-wrapper"><div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark"><span>Loom</span>Track</div><div class="logo-sub">Inventory Management</div></div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Main</div>
+      <a href="/"          class="nav-item"><span class="nav-icon">▦</span> Dashboard</a>
+      <a href="/inventory" class="nav-item active"><span class="nav-icon">≡</span> Full Inventory</a>
+      <a href="/shipments" class="nav-item"><span class="nav-icon">↗</span> Shipments</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Actions</div>
+      <a class="nav-item" style="cursor:pointer" onclick="bootstrap.Modal.getOrCreateInstance(document.getElementById('addStockModal')).show()">
+        <span class="nav-icon">＋</span> Add Stock
+      </a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-chip"><div class="user-avatar">M</div><div><div class="user-name">Himanshu Jangid</div><div class="user-role">Intern · Front-End</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="top-bar">
+      <div class="top-bar-left"><div class="page-title">Full Inventory</div><div class="page-subtitle">Search, filter and manage all carpet SKUs</div></div>
+      <div class="top-bar-right"><div class="company-badge"><span class="dot"></span>System Online</div><div class="time-display" id="liveClock">--:--:--</div></div>
+    </div>
+
+    <div class="page-body">
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="stat-card green"><div class="stat-label">Total SKUs</div><div class="stat-value" id="stat-total">…</div><div class="stat-sub">products in system</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card teal"><div class="stat-label">Total Rolls</div><div class="stat-value" id="stat-rolls">…</div><div class="stat-sub">units in warehouse</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card amber"><div class="stat-label">Low Stock</div><div class="stat-value" id="stat-low">…</div><div class="stat-sub">below threshold</div></div></div>
+        <div class="col-6 col-xl-3"><div class="stat-card red"><div class="stat-label">Out of Stock</div><div class="stat-value" id="stat-out">…</div><div class="stat-sub">needs restocking</div></div></div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-group" style="flex:1;min-width:200px">
+          <label>Search</label>
+          <div class="search-wrap"><span class="search-icon">⌕</span><input type="text" id="searchInput" placeholder="SKU, material, zone, supplier…"></div>
+        </div>
+        <div class="filter-group">
+          <label>Status</label>
+          <div class="filter-pills">
+            <button class="filter-pill active" onclick="setStatusFilter('all',this)">All</button>
+            <button class="filter-pill" onclick="setStatusFilter('instock',this)">In Stock</button>
+            <button class="filter-pill" onclick="setStatusFilter('low',this)">Low</button>
+            <button class="filter-pill" onclick="setStatusFilter('out',this)">Out</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <label>Material</label>
+          <select class="filter-select" id="materialFilter" onchange="applyDropdownFilters()">
+            <option value="">All materials</option>
+            <option>Persian Wool</option><option>Turkish Silk</option><option>Synthetic Nylon</option>
+            <option>Wool Blend</option><option>Jute Natural</option><option>Cotton Flatweave</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Zone</label>
+          <select class="filter-select" id="zoneFilter" onchange="applyDropdownFilters()">
+            <option value="">All zones</option>
+            <option>A-01</option><option>A-12</option><option>A-15</option>
+            <option>B-03</option><option>B-08</option><option>C-01</option>
+            <option>C-04</option><option>D-02</option><option>E-01</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="search-count" style="font-family:var(--font-mono);font-size:.68rem;color:var(--text-tertiary);margin-bottom:10px;min-height:1em"></div>
+
+      <div class="table-panel">
+        <div class="table-panel-header">
+          <div class="table-panel-title">All Stock Records</div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <span class="record-count" id="record-count">Loading…</span>
+            <button class="btn-add-stock" style="font-size:.75rem;padding:7px 14px;min-height:34px" data-bs-toggle="modal" data-bs-target="#addStockModal">+ Add Stock</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="lt-table">
+            <thead><tr>
+              <th class="sortable" data-col="id">SKU ID <span class="sort-arrow">⇅</span></th>
+              <th class="sortable" data-col="material">Material <span class="sort-arrow">⇅</span></th>
+              <th>Dimensions</th>
+              <th class="sortable" data-col="qty">Qty <span class="sort-arrow">⇅</span></th>
+              <th>Zone</th><th>Supplier</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="inventoryTable"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state" style="display:none">
+            <div class="empty-icon">◎</div><div class="empty-title">No items match</div><div class="empty-sub">Adjust your search or filters</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal fade" id="addStockModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><div><div class="modal-title">Add New Carpet Stock</div><div class="modal-subtitle">All fields required</div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><form id="addStockForm" novalidate>
+      <div class="mb-3"><label class="form-label">Material</label><select class="form-select" id="materialSelect"><option value="">Select…</option><option>Persian Wool</option><option>Turkish Silk</option><option>Synthetic Nylon</option><option>Wool Blend</option><option>Jute Natural</option><option>Cotton Flatweave</option></select><div class="invalid-feedback">Please select a material.</div></div>
+      <div class="mb-3"><label class="form-label">Dimensions</label><select class="form-select" id="dimensionsSelect"><option value="">Select…</option><option>3' x 5'</option><option>5' x 7'</option><option>6' x 9'</option><option>8' x 10'</option><option>9' x 12'</option><option>10' x 14'</option></select><div class="invalid-feedback">Please select dimensions.</div></div>
+      <div class="mb-3"><label class="form-label">Zone</label><select class="form-select" id="zoneSelect"><option value="">Select…</option><option>A-01</option><option>A-12</option><option>A-15</option><option>B-03</option><option>B-08</option><option>C-01</option><option>C-04</option><option>D-02</option><option>E-01</option></select><div class="invalid-feedback">Please select a zone.</div></div>
+      <div class="mb-4"><label class="form-label">Quantity</label><input type="number" class="form-control" id="quantityInput" placeholder="e.g. 50" min="1" max="9999"><div class="invalid-feedback">Enter 1–9999.</div></div>
+      <button type="submit" class="btn-save">Save to Inventory</button>
+    </form></div>
+  </div></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal fade" id="editStockModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><div><div class="modal-title" id="editModalLabel">Edit Item</div><div class="modal-subtitle">Update qty, zone or dimensions</div></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><form id="editStockForm" novalidate>
+      <input type="hidden" id="editItemId">
+      <div class="mb-3"><label class="form-label">Material (read-only)</label><input type="text" class="form-control" id="editMaterial" readonly style="opacity:.5;cursor:not-allowed"></div>
+      <div class="mb-3"><label class="form-label">Dimensions</label><select class="form-select" id="editDimensions"><option>3' x 5'</option><option>5' x 7'</option><option>6' x 9'</option><option>8' x 10'</option><option>9' x 12'</option><option>10' x 14'</option></select></div>
+      <div class="mb-3"><label class="form-label">Zone</label><select class="form-select" id="editZone"><option>A-01</option><option>A-12</option><option>A-15</option><option>B-03</option><option>B-08</option><option>C-01</option><option>C-04</option><option>D-02</option><option>E-01</option></select></div>
+      <div class="mb-4"><label class="form-label">Quantity</label><input type="number" class="form-control" id="editQty" min="0" max="9999"><div class="invalid-feedback">Enter 0–9999.</div></div>
+      <button type="submit" class="btn-save">Update Item</button>
+    </form></div>
+  </div></div>
+</div>
+
+<div class="toast-container"><div class="lt-toast" id="liveToast"><div class="toast-dot"></div><span id="toastMessage"></span></div></div>
+<footer class="page-footer"><span>LoomTrack</span> · Obeetee Pvt. Ltd. · <span>Himanshu Jangid</span> · 22BCON259</footer>
+
+</div>
+<script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script src="../js/render.js"></script>
+<script src="../js/inventory.js"></script>
+<script src="../js/chart.js"></script>
+<script src="../js/form.js"></script>
+<script src="../js/app.js"></script>
+</body></html>

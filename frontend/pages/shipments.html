@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LoomTrack — Shipments</title>
+  <link href="../vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <script src="../vendor/chartjs/chart.js"></script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/navbar.css">
+  <link rel="stylesheet" href="../css/cards.css">
+  <link rel="stylesheet" href="../css/table.css">
+  <style>
+    .ship-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-family:var(--font-mono);font-size:.68rem;font-weight:500;letter-spacing:.04em}
+    .ship-badge::before{content:'';width:0;height:0;border-style:solid}
+    .ship-in{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+    .ship-in::before{border-width:0 4px 6px 4px;border-color:transparent transparent var(--green) transparent}
+    .ship-out{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+    .ship-out::before{border-width:6px 4px 0 4px;border-color:var(--red) transparent transparent transparent}
+    .activity-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-dim)}
+    .activity-item:last-child{border-bottom:none}
+    .activity-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0}
+    .activity-dot.add{background:var(--green)}
+    .activity-dot.edit{background:var(--teal)}
+    .activity-dot.delete{background:var(--red)}
+    .activity-text{font-size:.82rem;color:var(--text-primary)}
+    .activity-meta{font-family:var(--font-mono);font-size:.68rem;color:var(--text-tertiary);margin-top:2px}
+    .two-col{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+    @media(max-width:900px){.two-col{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="page-wrapper"><div class="app-shell">
+
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-mark"><span>Loom</span>Track</div><div class="logo-sub">Inventory Management</div></div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Main</div>
+      <a href="/"          class="nav-item"><span class="nav-icon">▦</span> Dashboard</a>
+      <a href="/inventory" class="nav-item"><span class="nav-icon">≡</span> Full Inventory</a>
+      <a href="/shipments" class="nav-item active"><span class="nav-icon">↗</span> Shipments</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Actions</div>
+      <a class="nav-item" style="cursor:pointer" onclick="bootstrap.Modal.getOrCreateInstance(document.getElementById('shipModal')).show()">
+        <span class="nav-icon">＋</span> Log Shipment
+      </a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-chip"><div class="user-avatar">M</div><div><div class="user-name">Himanshu Jangid</div><div class="user-role">Intern · Front-End</div></div></div>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <div class="top-bar">
+      <div class="top-bar-left"><div class="page-title">Shipments</div><div class="page-subtitle">Inbound and outbound stock movement log</div></div>
+      <div class="top-bar-right"><div class="company-badge"><span class="dot"></span>System Online</div><div class="time-display" id="liveClock">--:--:--</div></div>
+    </div>
+
+    <div class="page-body">
+      <div class="two-col">
+
+        <!-- Shipments table -->
+        <div class="table-panel">
+          <div class="table-panel-header">
+            <div class="table-panel-title">Recent Shipments</div>
+            <button class="btn-add-stock" style="font-size:.75rem;padding:7px 14px;min-height:34px" data-bs-toggle="modal" data-bs-target="#shipModal">+ Log Shipment</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="lt-table">
+              <thead><tr>
+                <th>SKU ID</th><th>Material</th><th>Type</th><th>Qty</th><th>Note</th><th>Date</th>
+              </tr></thead>
+              <tbody id="shipmentsTable">
+                <tr class="loading-row"><td colspan="6"><span class="spinner"></span> Loading shipments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Activity log -->
+        <div class="table-panel" style="padding:18px 20px">
+          <div class="table-panel-title mb-2">Activity Log</div>
+          <div id="activityList">
+            <div class="loading-row"><span class="spinner"></span> Loading activity...</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOG SHIPMENT MODAL -->
+<div class="modal fade" id="shipModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header">
+      <div><div class="modal-title">Log Shipment</div><div class="modal-subtitle">Inbound restock or outbound dispatch</div></div>
+      <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+    <div class="modal-body">
+      <form id="shipForm" novalidate>
+        <div class="mb-3">
+          <label class="form-label">Product SKU</label>
+          <select class="form-select" id="shipProduct" required></select>
+          <div class="invalid-feedback">Please select a product.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Shipment Type</label>
+          <select class="form-select" id="shipType">
+            <option value="inbound">Inbound (restock)</option>
+            <option value="outbound">Outbound (dispatch)</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Quantity (Rolls)</label>
+          <input type="number" class="form-control" id="shipQty" min="1" max="9999" placeholder="e.g. 10">
+          <div class="invalid-feedback">Enter a valid quantity (1–9999).</div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Note</label>
+          <input type="text" class="form-control" id="shipNote" placeholder="e.g. Export order - Dubai">
+        </div>
+        <button type="submit" class="btn-save">Log Shipment</button>
+      </form>
+    </div>
+  </div></div>
+</div>
+
+<div class="toast-container"><div class="lt-toast" id="liveToast"><div class="toast-dot"></div><span id="toastMessage"></span></div></div>
+<footer class="page-footer"><span>LoomTrack</span> · Obeetee Pvt. Ltd. · <span>Himanshu Jangid</span> · 22BCON259</footer>
+
+</div>
+<script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/utils.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    updateClock(); setInterval(updateClock, 1000);
+    await Promise.all([loadShipments(), loadActivity(), populateProductDropdown()]);
+    initShipForm();
+  });
+
+  async function loadShipments() {
+    try {
+      const rows = await fetchShipments(15);
+      const tbody = document.getElementById("shipmentsTable");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-tertiary)">No shipments logged yet</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td><span class="cell-id">${r.product_id}</span></td>
+          <td>${r.material || "—"}</td>
+          <td><span class="ship-badge ${r.type === 'inbound' ? 'ship-in' : 'ship-out'}">${r.type}</span></td>
+          <td class="cell-qty">${r.qty}</td>
+          <td style="color:var(--text-secondary);font-size:.8rem">${r.note || "—"}</td>
+          <td style="font-family:var(--font-mono);font-size:.72rem;color:var(--text-tertiary)">${formatDate(r.created_at)}</td>
+        </tr>`).join("");
+    } catch (err) {
+      showToast("Failed to load shipments: " + err.message, "danger");
+    }
+  }
+
+  async function loadActivity() {
+    try {
+      const rows = await fetchActivity(10);
+      const el = document.getElementById("activityList");
+      if (!rows.length) {
+        el.innerHTML = `<div style="color:var(--text-tertiary);font-size:.82rem;padding:12px 0">No activity yet</div>`;
+        return;
+      }
+      const dotClass = a => ({ ADD:"add", EDIT:"edit", DELETE:"delete" }[a] || "edit");
+      el.innerHTML = rows.map(r => `
+        <div class="activity-item">
+          <div class="activity-dot ${dotClass(r.action)}"></div>
+          <div>
+            <div class="activity-text"><strong>${r.action}</strong> — ${r.detail || ""}</div>
+            <div class="activity-meta">${r.product_id || ""} · ${formatDate(r.created_at)}</div>
+          </div>
+        </div>`).join("");
+    } catch (err) {
+      showToast("Failed to load activity: " + err.message, "danger");
+    }
+  }
+
+  async function populateProductDropdown() {
+    try {
+      const items = await fetchInventory();
+      const select = document.getElementById("shipProduct");
+      select.innerHTML = `<option value="">Select product…</option>` +
+        items.map(i => `<option value="${i.id}">${i.id} — ${i.material} (${i.dimensions})</option>`).join("");
+    } catch (err) {
+      showToast("Failed to load products: " + err.message, "danger");
+    }
+  }
+
+  function initShipForm() {
+    const form = document.getElementById("shipForm");
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const product = document.getElementById("shipProduct");
+      const qtyEl   = document.getElementById("shipQty");
+      const type    = document.getElementById("shipType").value;
+      const note    = document.getElementById("shipNote").value.trim();
+      const qty     = parseInt(qtyEl.value);
+
+      [product, qtyEl].forEach(el => el.classList.remove("is-invalid"));
+      let valid = true;
+      if (!product.value) { product.classList.add("is-invalid"); valid = false; }
+      if (!qty || qty < 1 || qty > 9999 || isNaN(qty)) { qtyEl.classList.add("is-invalid"); valid = false; }
+      if (!valid) return;
+
+      const btn = form.querySelector(".btn-save");
+      btn.disabled = true; btn.textContent = "Logging...";
+
+      try {
+        const result = await createShipment({ product_id: product.value, type, qty, note });
+        bootstrap.Modal.getInstance(document.getElementById("shipModal"))?.hide();
+        form.reset();
+        await Promise.all([loadShipments(), loadActivity()]);
+        showToast(`✓ ${type === 'inbound' ? 'Inbound' : 'Outbound'} shipment logged — new qty: ${result.new_inventory_qty}`, "success");
+      } catch (err) {
+        showToast("Error: " + err.message, "danger");
+      } finally {
+        btn.disabled = false; btn.textContent = "Log Shipment";
+      }
+    });
+
+    document.getElementById("shipModal").addEventListener("hidden.bs.modal", () => {
+      form.reset();
+      document.querySelectorAll("#shipForm .is-invalid").forEach(el => el.classList.remove("is-invalid"));
+    });
+  }
+</script>
+</body></html>

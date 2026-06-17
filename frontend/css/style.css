@@ -1,0 +1,82 @@
+/* Fonts: Syne + DM Mono + Inter loaded via vendor/fonts/fonts.css (falls back to system fonts if unavailable) */
+@import url('vendor/fonts/fonts.css');
+
+:root {
+  --bg-base:       #0c0f16;
+  --bg-surface:    #131720;
+  --bg-raised:     #1a2030;
+  --bg-overlay:    #212840;
+  --border-dim:    rgba(255,255,255,0.06);
+  --border-mid:    rgba(255,255,255,0.11);
+  --border-bright: rgba(255,255,255,0.20);
+  --amber:         #f0a500;
+  --amber-lt:      #f7c04a;
+  --amber-dim:     rgba(240,165,0,0.10);
+  --amber-glow:    rgba(240,165,0,0.22);
+  --teal:          #00b4cc;
+  --teal-dim:      rgba(0,180,204,0.10);
+  --text-primary:  #dde2ee;
+  --text-secondary:#7d8ca3;
+  --text-tertiary: #3d4a5c;
+  --green:         #22c55e;
+  --green-dim:     rgba(34,197,94,0.10);
+  --green-border:  rgba(34,197,94,0.25);
+  --red:           #f43f5e;
+  --red-dim:       rgba(244,63,94,0.10);
+  --red-border:    rgba(244,63,94,0.25);
+  --yellow:        #eab308;
+  --yellow-dim:    rgba(234,179,8,0.10);
+  --yellow-border: rgba(234,179,8,0.25);
+  --font-display:  'Syne', 'Segoe UI', Arial, sans-serif;
+  --font-body:     'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono:     'DM Mono', 'Consolas', 'Courier New', monospace;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
+  --shadow-sm: 0 1px 6px rgba(0,0,0,0.5);
+  --shadow-md: 0 4px 24px rgba(0,0,0,0.55);
+  --shadow-lg: 0 8px 48px rgba(0,0,0,0.65);
+  --transition: 0.16s ease;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg-base);color:var(--text-primary);font-family:var(--font-body);font-size:.875rem;line-height:1.6;min-height:100vh;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.035) 1px,transparent 1px);background-size:28px 28px;pointer-events:none;z-index:0}
+.page-wrapper{position:static}
+
+.page-title{font-family:var(--font-display);font-weight:800;font-size:1.35rem;color:var(--text-primary);letter-spacing:-.02em}
+.page-subtitle{color:var(--text-secondary);font-size:.78rem;margin-top:3px}
+.section-label{font-family:var(--font-mono);font-size:.62rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--text-tertiary)}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg-overlay);border-radius:2px}
+
+.text-amber{color:var(--amber)!important}
+.text-teal{color:var(--teal)!important}
+.text-green{color:var(--green)!important}
+.text-red{color:var(--red)!important}
+
+.status-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-family:var(--font-mono);font-size:.68rem;font-weight:500;letter-spacing:.04em;white-space:nowrap}
+.status-badge::before{content:'';width:5px;height:5px;border-radius:50%;display:inline-block}
+.badge-instock{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border)}
+.badge-instock::before{background:var(--green)}
+.badge-lowstock{background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow-border)}
+.badge-lowstock::before{background:var(--yellow);box-shadow:0 0 4px var(--yellow)}
+.badge-outofstock{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border)}
+.badge-outofstock::before{background:var(--red);box-shadow:0 0 4px var(--red)}
+
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:9999}
+.lt-toast{display:flex;align-items:center;gap:10px;background:var(--bg-overlay);border:1px solid var(--border-mid);border-radius:var(--radius-md);padding:12px 16px;min-width:290px;box-shadow:var(--shadow-md);font-size:.82rem;color:var(--text-primary);opacity:0;transform:translateY(14px);transition:opacity .22s,transform .22s;pointer-events:none;font-family:var(--font-mono)}
+.lt-toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.toast-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.lt-toast.success .toast-dot{background:var(--green);box-shadow:0 0 6px var(--green)}
+.lt-toast.danger .toast-dot{background:var(--red);box-shadow:0 0 6px var(--red)}
+.lt-toast.info .toast-dot{background:var(--teal);box-shadow:0 0 6px var(--teal)}
+
+.page-footer{text-align:center;padding:28px 20px;margin-top:48px;border-top:1px solid var(--border-dim);font-family:var(--font-mono);font-size:.67rem;color:var(--text-tertiary);letter-spacing:.06em}
+.page-footer span{color:var(--amber)}
+
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border-mid);border-top-color:var(--amber);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.loading-row td{text-align:center;padding:32px;color:var(--text-tertiary);font-family:var(--font-mono);font-size:.8rem}
